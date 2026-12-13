@@ -1,52 +1,90 @@
-# Citizen Science Zurich - Project builder
+# csz-lab-app
 
-> Project builder - pybossa-client
+The **CSZ Lab project builder**: a Vue 2 single-page app where researchers create citizen-science projects (description, tasks, task presenter) and volunteers contribute. All data lives in [PyBossa](https://github.com/Scifabric/pybossa), and this app is a pure client of the PyBossa web endpoints and REST API.
 
-## Build Setup
+## Platform overview
 
-``` bash
-# install dependencies
-yarn install
+The CSZ Lab (`lab.citizenscience.ch`) is a citizen-science project builder: a Vue single-page app on top of a PyBossa backend. Each role lives in its own repo and runs as its own Compose stack. In deploy, each stack runs on its own VM. In local dev, all stacks run side by side on one machine.
 
-# serve with hot reload at localhost:8080
-yarn run dev
+```
+                         Internet (HTTPS)
+                                │
+                     csz-internal-proxy          nginx · TLS · Let's Encrypt
+          ┌─────────────────────┼──────────────────────┐
+          │ /                   │ /pybossa             │ /pgadmin4/
+          ▼                     ▼                      ▼
+  csz-lab-orchestra    csz-pybossa-orchestra ──► csz-pybossa-database
+  nginx serving        nginx → uWSGI → PyBossa   PostgreSQL 16 + pgAdmin
+  csz-lab-app (Vue)    rq worker · scheduler
+                       Redis master/replica/sentinel
 
-# build for production with minification
-yarn run build
-
-# build for production and view the bundle analyzer report
-yarn run build --report
-
-# run unit tests
-yarn run unit
-
-# run e2e tests
-yarn run e2e
-
-# run all tests
-yarn test
+  VMs share the private network 192.168.0.0/24; hostnames *.csz.internal come from csz-internal-dns.
+  The browser loads the SPA from / and calls the PyBossa API on the same origin under /pybossa, so there is no CORS.
 ```
 
-For a detailed explanation on how things work, check out the [guide](http://vuejs-templates.github.io/webpack/) and [docs for vue-loader](http://vuejs.github.io/vue-loader).
+| Repo | Role |
+|---|---|
+| [csz-internal-proxy](https://github.com/CitizenScienceCenter/csz-internal-proxy) | Public entry point: TLS termination and path routing |
+| [csz-lab-orchestra](https://github.com/CitizenScienceCenter/csz-lab-orchestra) | Frontend stack that builds and serves this app (this repo is its submodule) |
+| **[csz-lab-app](https://github.com/CitizenScienceCenter/csz-lab-app)** | **Vue 2 SPA, the project builder UI (this repo)** |
+| [csz-pybossa-orchestra](https://github.com/CitizenScienceCenter/csz-pybossa-orchestra) | Backend stack: PyBossa, workers, Redis |
+| [pybossa-postgresql](https://github.com/CitizenScienceCenter/pybossa-postgresql) (`csz-pybossa-database`) | PostgreSQL + pgAdmin, backups |
+| [c3s-internal-dns](https://github.com/CitizenScienceCenter/c3s-internal-dns) (`csz-internal-dns`) | bind9 DNS for `*.csz.internal` |
+| [task-presenter-projects](https://github.com/CitizenScienceCenter/task-presenter-projects) | Task presenter code for individual citizen-science projects |
+| [pybossa](https://github.com/CitizenScienceCenter/pybossa) | CSZ fork of PyBossa (branch `prod` deployed, branch `docker` single-host stack) |
 
-## Dev links
+## Stack
 
-### Vue
-- routing : https://router.vuejs.org/
-- vuex : https://vuex.vuejs.org/
-- assets and css : https://vue-loader.vuejs.org/#what-is-vue-loader
-- list of components : https://github.com/vuejs/awesome-vue
-- bootstrap vue : https://bootstrap-vue.js.org/docs/components/layout
+Vue 2 · Vuex · vue-router · vue-i18n · bootstrap-vue · axios · Leaflet · webpack 3 (vue-cli 2 webpack template) · Karma/Mocha unit tests · Nightwatch e2e tests.
 
-### Testing
+## Source layout (`src/`)
 
-- e2e : http://nightwatchjs.org/guide/
-- unit : 
-    - Vue test helper : https://vue-test-utils.vuejs.org/
-    - Assertions : https://www.chaijs.com/api/bdd/
-- test runner : http://karma-runner.github.io/0.13/config/configuration-file.html
-- karma intellij integration : https://gitlab.mobilethinking.ch/pybossa/client/wikis/Configure-Karma-test-runner-in-PhpStorm-or-WebStorm
+| Path | Content |
+|---|---|
+| `main.js`, `App.vue`, `i18n.js` | Bootstrap: plugins (bootstrap-vue, gtag, Google Maps key), i18n, root component |
+| `router/routes.js` | All routes are prefixed with `/:lang`, e.g. `/:lang/project/:id`, `/:lang/project/builder/*` (project wizard), `/:lang/project/:id/task/builder/*` (task wizard), `/:lang/project/:id/task-presenter/*` |
+| `api/` | Thin axios wrappers per PyBossa resource (`project`, `task`, `user`, `task-importer`, `task-exporter`, `task-settings`) plus external services (`flickr`, `osm`, `aws`). Base URLs come from `process.env.BASE_ENDPOINT_URL` / `BASE_API_URL` |
+| `store/modules/` | Vuex modules mirroring the API (`project`, `task`, `user`, …) and the wizards' state (`project-builder`, `task-builder`) |
+| `components/` | By domain: `Project/` (project page, editor, settings menus), `Task/` (builders, presenters, `TemplateRenderer.vue`), `Profile/`, `Registration/`, `Forum/`, `Tools/`, `Common/` (shared UI) |
+| `components/globalComponents.js` | Components registered globally so that task presenters can use them (see below) |
+| `data/messages.json` | i18n strings (en, de) |
+| `scss/`, `styles/` | Global styles and theme variables |
 
-### Global config
+### Authentication
+Login goes through PyBossa's session endpoints (`account/signin`, `withCredentials: true`). The session cookie only works because the SPA and PyBossa share one origin behind csz-internal-proxy. API writes use the user's `api_key` from `account/profile`.
 
-- eslint rules : https://eslint.org/docs/2.0.0/rules/
+### Task presenters
+A project's task presenter is a JS **string** stored in PyBossa at `project.info.task_presenter`. `components/Task/TemplateRenderer.vue` loads it, `eval`s it into a Vue component options object, and renders it with the prop `pybossa` set to the renderer itself. That prop exposes `task`, `taskLoaded`, `userProgress`, `userProgressInPercent`, `run()`, `saveTask(answer)` and `skip()`. Presenters can use the components from `globalComponents.js` (`media-presenter`, `common-editor-elements`, `geo-twitter`, `maps`, `user-progress`, …) and bootstrap-vue.
+
+Presenters are generated by the task builder (templates in `components/Task/Template/`) or written by hand in the presenter editor. Hand-written presenters for specific projects are kept in [task-presenter-projects](https://github.com/CitizenScienceCenter/task-presenter-projects).
+
+## Configuration
+
+`config/` is **gitignored**. Webpack needs:
+
+- `config/index.js`: the build/dev-server settings of the vue-cli 2 webpack template (`dev.port: 8080`, `build.assetsRoot: dist`, …)
+- `config/dev.env.js`, `config/prod.env.js` (and `test.env.js` for tests): the values injected as `process.env`. Their keys are documented in [csz-lab-orchestra/config/README.md](https://github.com/CitizenScienceCenter/csz-lab-orchestra/blob/main/config/README.md), which also provides these files for Docker builds.
+
+## Develop
+
+Normally through Docker in [csz-lab-orchestra](https://github.com/CitizenScienceCenter/csz-lab-orchestra) (`npm run dev:docker`, served behind the dev proxy at `http://localhost.localdomain`). To run without Docker (needs `config/` and a reachable PyBossa):
+
+```shell
+npm install --legacy-peer-deps
+npm run dev      # webpack dev server, http://localhost:8080
+npm run build    # production bundle in dist/
+npm run lint
+npm run unit     # Karma unit tests
+npm run e2e      # Nightwatch e2e tests
+```
+
+`dev:docker` (`build/webpack.dev.docker.conf.js`) differs from `dev`: it binds to `0.0.0.0`, disables the host check, and advertises `localhost.localdomain` as the public host, so hot reload works through the proxy.
+
+## Known issues
+
+- `config/index.js` is not versioned (see [Configuration](#configuration)), so a fresh clone cannot build until it is recreated.
+- Task presenters are executed with `eval`. Only trusted project owners should be able to edit them.
+- The standalone `Dockerfile` in this repo (node 9, `yarn`) is outdated. Use the Dockerfile in csz-lab-orchestra.
+
+## Further reading
+[vue-router](https://router.vuejs.org/) · [Vuex](https://vuex.vuejs.org/) · [bootstrap-vue](https://bootstrap-vue.org/docs/components) · [vue-cli 2 webpack template](http://vuejs-templates.github.io/webpack/) · [vue-test-utils](https://vue-test-utils.vuejs.org/) · [Nightwatch](http://nightwatchjs.org/guide/)
