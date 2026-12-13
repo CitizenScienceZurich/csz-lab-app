@@ -170,7 +170,7 @@ a {
     font-size: $font-size-large;
     line-height: 1.25;
     font-weight: 700;
-    color: $secondary;
+    color: $black;
     padding-bottom: $spacing-4;
     margin-bottom: $spacing-4;
     position: relative;
@@ -437,7 +437,7 @@ legend {
   font-weight: 700;
   word-break: break-word;
   word-wrap: break-word;
-  color: $secondary;
+  color: $primary;
 }
 
 label {
@@ -445,7 +445,7 @@ label {
   font-weight: 700;
   word-break: break-word;
   word-wrap: break-word;
-  color: $secondary;
+  color: $primary;
   &.custom-control-label {
     padding-bottom: 0.75rem;
     span {

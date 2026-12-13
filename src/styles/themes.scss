@@ -1,9 +1,18 @@
-$color-primary: #c5202e;
-$color-secondary: #16496b;
+$color-primary: #2a9d98;
+$color-secondary: #ee9a37; 
+$color-tertiary: #00679c;
 $color-black: #231f20;
 
-$color-gradient-start: $color-secondary;
-$color-gradient-end: mix( $color-primary, $color-secondary, 75%);
+$color-primary-medium: #7fcdcd;
+$color-secondary-medium: #ffcb87;
+$color-tertiary-medium:  #7eceff;
+
+$color-primary-light: #C1ECF3;
+$color-secondary-light: #FEEAD2;
+$color-tertiary-light:  #C6EAFF;
+
+$color-gradient-start: $color-primary-medium;
+$color-gradient-end: $color-tertiary-medium; //mix( $color-primary-medium, $color-tertiary-medium, 75%);
 
 $color-error: #B11D29;
 $color-success: #109B16;

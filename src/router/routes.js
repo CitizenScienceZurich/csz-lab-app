@@ -40,7 +40,7 @@ export const routes = [
       {
         path: "",
         name: "home",
-        component: Home
+        component: Discover
       },
       {
         path: "login",
@@ -115,6 +115,10 @@ export const routes = [
         path: "discover",
         name: "discover",
         component: Discover
+      },
+      {
+        path: "create",
+        redirect: { name: "project.builder.name" }
       },
       {
         path: "tools",

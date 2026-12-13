@@ -1,3 +1,5 @@
+@import '../styles/themes';
+
 /* Viewports */
 
 $viewport-mobile: 320px;
@@ -22,15 +24,18 @@ $transition-delay-4: 1000ms;
 $scroll-effect-offset: 48px;
 
 /* Colors */
-
-$primary: #c5202e;
-$secondary: #16496b;
-$black: #231f20;
-$color-gradient-start: $secondary;
-$color-gradient-end: mix($primary, $secondary, 75%);
-
-$danger: #b11d29;
-$success: #109b16;
+$primary: $color-primary;
+$secondary:  $color-secondary;
+$tertiary: $color-tertiary;
+$primary-medium: $color-primary-medium;
+$secondary-medium: $color-secondary-medium;
+$tertiary-medium: $color-tertiary-medium;
+$primary-light: $color-primary-light;
+$secondary-light: $color-secondary-light;
+$tertiary-light: $color-tertiary-light;
+$black: $color-black;
+$danger: $color-error;
+$success: $color-success;
 
 @function tint($color, $percentage) {
   @return mix(white, $color, $percentage);

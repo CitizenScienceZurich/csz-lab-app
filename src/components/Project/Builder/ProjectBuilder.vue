@@ -1,6 +1,6 @@
 <template>
   <div>
-    <b-breadcrumb :items="items"></b-breadcrumb>
+    <!-- <b-breadcrumb :items="items"></b-breadcrumb> -->
     <b-container>
       <NameBuilder v-if="currentStep === 'name'"></NameBuilder>
       <InformationBuilder v-if="currentStep === 'information'"></InformationBuilder>

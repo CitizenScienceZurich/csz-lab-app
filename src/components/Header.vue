@@ -19,45 +19,17 @@
 
     <b-collapse id="nav-collapse" is-nav>
       <b-navbar-nav class="menu-header ml-auto">
-        <b-nav-item :to="{ name: 'home' }" exact-active-class="active">{{
-          $t("app-vue-navigation-home")
-        }}</b-nav-item>
-        <div @mouseover="openDropdown()" @mouseleave="closeDropdown()">
-          <b-nav-item-dropdown
-            right
-            no-caret
-            role="menu"
-            active-class="active"
-            ref="tools_dropdown"
-          >
-            <template slot="button-content">
-              <span
-                :class="{
-                  active: isTools
-                }"
-              >
-                {{ $t("app-vue-navigation-tools") }}
-              </span>
-            </template>
-            <b-dropdown-item
-              :to="{ name: 'tools.cslogger' }"
-              active-class="active"
-            >
-              {{ $t("app-vue-tools-cslogger") }}
-            </b-dropdown-item>
-            <b-dropdown-item
-              :to="{ name: 'tools.projectbuilder' }"
-              active-class="active"
-            >
-              {{ $t("app-vue-tools-projectbuilder") }}
-            </b-dropdown-item>
-          </b-nav-item-dropdown>
-        </div>
         <b-nav-item :to="{ name: 'discover' }" exact-active-class="active">{{
           $t("app-vue-navigation-discover")
         }}</b-nav-item>
-        <!-- TODO: uncomment when Forum for each particular projects is done -->
-        <!-- <b-nav-item :to="{ name: 'forum' }">Forum</b-nav-item> -->
+        <b-nav-item
+          v-if="showMyProjects"
+          :to="{ name: 'profile' }"
+          exact-active-class="active"
+        >
+          My projects
+        </b-nav-item>
+        
       </b-navbar-nav>
 
       <!-- TODO: Remove v-if="false" here below when multiple languages are implemented -->
@@ -145,6 +117,19 @@ export default {
       userProfile: state => state.user.infos,
       screenSize: state => state.settings.screenSize
     }),
+    ...mapState('user', {
+      draftProjects: state => state.draftProjects,
+      contributedProjects: state => state.contributedProjects,
+      publishedProjects: state => state.publishedProjects
+    }),
+    showMyProjects() {
+      if (!this.userLogged) return false;
+      const total = this.draftProjects.length + this.contributedProjects.length + this.publishedProjects.length;
+      return total > 0;
+    },
+    howToUrl() {
+      return true // process.env.VUE_APP_TUTORIALS_URL || null;
+    },
     avatarUrl() {
       const au = this.userProfile
         ? this.userProfile.info
@@ -154,7 +139,7 @@ export default {
       return au;
     },
     isTools() {
-      return this.$route.name ? this.$route.name.includes("tools") : false;
+      return false;
     },
     isSmallScreen() {
       // this number is defined for vue Bootsrap for screen smaller than large
@@ -162,20 +147,7 @@ export default {
       return this.screenSize < 992;
     }
   },
-  methods: {
-    openDropdown() {
-      // validate if small screen
-      if (!this.isSmallScreen) {
-        this.$refs.tools_dropdown.visible = true;
-      }
-    },
-    closeDropdown() {
-      // validate if small screen
-      if (!this.isSmallScreen) {
-        this.$refs.tools_dropdown.visible = false;
-      }
-    }
-  }
+
 };
 </script>
 
@@ -187,6 +159,11 @@ export default {
   min-width: 1rem;
 }
 .menu-header {
+  width: 100%;
+  justify-content: center;
+  .nav-link {
+    font-size: 1.0rem !important;
+  }
   a:visited {
     color: $color-black;
   }
@@ -198,6 +175,15 @@ export default {
     color: $color-primary !important;
     background-color: transparent !important;
   }
+}
+
+.howto-link {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.howto-link i {
+  line-height: 1;
 }
 
 .brand {

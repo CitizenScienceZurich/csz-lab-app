@@ -1,8 +1,7 @@
 <template>
   <b-container>
-    <h1 class="mt-4 text-center centered">{{ $t("discover-header") }}</h1>
     <!-- Filter section -->
-    <b-row class="justify-content-between">
+    <b-row class="mt-4 justify-content-between">
       <b-col cols="12" lg="8">
         <b-form inline>
           <label for="category_select" class="mr-1">Category</label>
